@@ -1,36 +1,37 @@
 import 'package:flutter/material.dart';
 import '../models/workout.dart';
 import '../services/workout_service.dart';
-import 'add_workout_screen.dart';
 import 'timer_screen.dart';
-import 'completed_workouts_screen.dart';
 
 class WorkoutListScreen extends StatefulWidget {
   const WorkoutListScreen({super.key});
 
   @override
-  State<WorkoutListScreen> createState() => _WorkoutListScreenState();
+  WorkoutListScreenState createState() => WorkoutListScreenState();
 }
 
-class _WorkoutListScreenState extends State<WorkoutListScreen> {
+class WorkoutListScreenState extends State<WorkoutListScreen> {
   final WorkoutService _workoutService = WorkoutService();
   late List<Workout> _workouts;
 
   @override
   void initState() {
     super.initState();
-    _loadWorkouts();
+    _workouts = _workoutService.workouts;
   }
 
-  void _loadWorkouts() {
+  // Add this method to refresh the workouts
+  void refreshWorkouts() {
     setState(() {
       _workouts = _workoutService.workouts;
     });
   }
 
   void _addWorkout(Workout newWorkout) {
-    _workoutService.addWorkout(newWorkout);
-    _loadWorkouts(); // Refresh the list
+    setState(() {
+      _workoutService.addWorkout(newWorkout);
+      _workouts = _workoutService.workouts;
+    });
   }
 
   void _deleteWorkout(int index) {
@@ -39,9 +40,7 @@ class _WorkoutListScreenState extends State<WorkoutListScreen> {
       builder: (BuildContext context) {
         return AlertDialog(
           title: const Text('Delete Workout'),
-          content: Text(
-            'Are you sure you want to delete "${_workouts[index].name}"?',
-          ),
+          content: Text('Are you sure you want to delete "${_workouts[index].name}"?'),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
@@ -49,8 +48,10 @@ class _WorkoutListScreenState extends State<WorkoutListScreen> {
             ),
             TextButton(
               onPressed: () {
-                _workoutService.deleteWorkout(_workouts[index].id);
-                _loadWorkouts();
+                setState(() {
+                  _workoutService.deleteWorkout(_workouts[index].id);
+                  _workouts = _workoutService.workouts;
+                });
                 Navigator.of(context).pop();
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
@@ -59,7 +60,10 @@ class _WorkoutListScreenState extends State<WorkoutListScreen> {
                   ),
                 );
               },
-              child: const Text('Delete', style: TextStyle(color: Colors.red)),
+              child: const Text(
+                'Delete',
+                style: TextStyle(color: Colors.red),
+              ),
             ),
           ],
         );
@@ -72,26 +76,11 @@ class _WorkoutListScreenState extends State<WorkoutListScreen> {
       context,
       MaterialPageRoute(builder: (context) => TimerScreen(workout: workout)),
     ).then((_) {
-      _loadWorkouts(); // Refresh when returning from timer
+      // Refresh the list when returning from timer screen
+      setState(() {
+        _workouts = _workoutService.workouts;
+      });
     });
-  }
-
-  void _navigateToAddWorkout() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => AddWorkoutScreen(onWorkoutCreated: _addWorkout),
-      ),
-    ).then((_) {
-      _loadWorkouts(); // Refresh when returning from add workout screen
-    });
-  }
-
-  void _navigateToCompletedWorkouts() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => CompletedWorkoutsScreen()),
-    );
   }
 
   String _getWorkoutSubtitle(Workout workout) {
@@ -106,7 +95,7 @@ class _WorkoutListScreenState extends State<WorkoutListScreen> {
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: workout.type == WorkoutType.timed
+        color: workout.type == WorkoutType.timed 
             ? Colors.orange.withOpacity(0.1)
             : Colors.blue.withOpacity(0.1),
         shape: BoxShape.circle,
@@ -129,7 +118,10 @@ class _WorkoutListScreenState extends State<WorkoutListScreen> {
       appBar: AppBar(
         title: const Text(
           'My Workouts',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 20,
+          ),
         ),
         backgroundColor: Theme.of(context).colorScheme.primary,
         foregroundColor: Colors.white,
@@ -140,7 +132,11 @@ class _WorkoutListScreenState extends State<WorkoutListScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.fitness_center, size: 80, color: Colors.grey[400]),
+                  Icon(
+                    Icons.fitness_center,
+                    size: 80,
+                    color: Colors.grey[400],
+                  ),
                   const SizedBox(height: 20),
                   const Text(
                     'No Workouts Yet',
@@ -152,9 +148,12 @@ class _WorkoutListScreenState extends State<WorkoutListScreen> {
                   ),
                   const SizedBox(height: 10),
                   const Text(
-                    'Tap the + button to create\n your first workout!',
+                    'Tap the Create button to create\n your first workout!',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 16, color: Colors.grey),
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: Colors.grey,
+                    ),
                   ),
                 ],
               ),
@@ -174,10 +173,7 @@ class _WorkoutListScreenState extends State<WorkoutListScreen> {
                         ),
                       ),
                       Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                         decoration: BoxDecoration(
                           color: Colors.orange.withOpacity(0.1),
                           borderRadius: BorderRadius.circular(12),
@@ -200,20 +196,26 @@ class _WorkoutListScreenState extends State<WorkoutListScreen> {
                     itemBuilder: (context, index) {
                       final workout = _workouts[index];
                       final workoutColor = _getWorkoutColor(workout);
-
+                      
                       return Dismissible(
                         key: Key(workout.id),
                         background: Container(
                           color: Colors.red,
                           alignment: Alignment.centerLeft,
                           padding: const EdgeInsets.only(left: 20),
-                          child: const Icon(Icons.delete, color: Colors.white),
+                          child: const Icon(
+                            Icons.delete,
+                            color: Colors.white,
+                          ),
                         ),
                         secondaryBackground: Container(
                           color: Colors.red,
                           alignment: Alignment.centerRight,
                           padding: const EdgeInsets.only(right: 20),
-                          child: const Icon(Icons.delete, color: Colors.white),
+                          child: const Icon(
+                            Icons.delete,
+                            color: Colors.white,
+                          ),
                         ),
                         confirmDismiss: (direction) async {
                           return await showDialog(
@@ -224,13 +226,11 @@ class _WorkoutListScreenState extends State<WorkoutListScreen> {
                                 content: Text('Delete "${workout.name}"?'),
                                 actions: [
                                   TextButton(
-                                    onPressed: () =>
-                                        Navigator.of(context).pop(false),
+                                    onPressed: () => Navigator.of(context).pop(false),
                                     child: const Text('Cancel'),
                                   ),
                                   TextButton(
-                                    onPressed: () =>
-                                        Navigator.of(context).pop(true),
+                                    onPressed: () => Navigator.of(context).pop(true),
                                     child: const Text(
                                       'Delete',
                                       style: TextStyle(color: Colors.red),
@@ -242,8 +242,10 @@ class _WorkoutListScreenState extends State<WorkoutListScreen> {
                           );
                         },
                         onDismissed: (direction) {
-                          _workoutService.deleteWorkout(workout.id);
-                          _loadWorkouts();
+                          setState(() {
+                            _workoutService.deleteWorkout(workout.id);
+                            _workouts = _workoutService.workouts;
+                          });
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text('"${workout.name}" deleted'),
@@ -335,64 +337,6 @@ class _WorkoutListScreenState extends State<WorkoutListScreen> {
                 ),
               ],
             ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _navigateToAddWorkout,
-        backgroundColor: Colors.orange,
-        child: const Icon(Icons.add, color: Colors.white, size: 28),
-        elevation: 4,
-      ),
-      bottomNavigationBar: BottomAppBar(
-        height: 70,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.list, color: Colors.orange, size: 28),
-                  onPressed: () {},
-                ),
-                Text(
-                  'Workouts',
-                  style: TextStyle(
-                    color: Colors.orange,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.history, size: 28),
-                  onPressed: _navigateToCompletedWorkouts,
-                ),
-                const Text(
-                  'History',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
-                ),
-              ],
-            ),
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.add_circle_outline, size: 28),
-                  onPressed: _navigateToAddWorkout,
-                ),
-                const Text(
-                  'Create',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
